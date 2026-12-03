@@ -1,5 +1,6 @@
 const { AppError, ERROR_CODES } = require('../errors');
 const { getOrder, getStockSummary } = require('./stockService');
+const { checkIdempotency, saveIdempotentResult } = require('./idempotency');
 
 /**
  * Reserve stock for an order inside an immediate SQLite write transaction.
@@ -7,6 +8,19 @@ const { getOrder, getStockSummary } = require('./stockService');
  */
 function reserveStock(db, actor, { orderId, requestId, quantity, allowPartial = false }) {
   const runReserve = db.transaction(() => {
+    // 0. Check idempotency before any business checks so replays always return the original result.
+    const idempotency = checkIdempotency(db, {
+      requestId,
+      action: 'RESERVE',
+      actorId: actor.id,
+      orderId,
+      quantity,
+      allowPartial,
+    });
+    if (idempotency.replayed) {
+      return idempotency.response;
+    }
+
     // 1. Load the order inside the transaction so we read its current committed state.
     const orderRow = db
       .prepare(
@@ -77,7 +91,7 @@ function reserveStock(db, actor, { orderId, requestId, quantity, allowPartial = 
     const updatedOrder = getOrder(db, orderId);
     const updatedStock = getStockSummary(db);
 
-    return {
+    const responseBody = {
       requestId,
       action: 'RESERVE',
       orderId,
@@ -88,6 +102,19 @@ function reserveStock(db, actor, { orderId, requestId, quantity, allowPartial = 
       order: updatedOrder,
       stock: updatedStock,
     };
+
+    // 8. Save accepted request record inside the same transaction so it commits or rolls back together.
+    saveIdempotentResult(db, {
+      requestId,
+      action: 'RESERVE',
+      actorId: actor.id,
+      orderId,
+      payloadHash: idempotency.payloadHash,
+      httpStatus: 200,
+      responseBody,
+    });
+
+    return responseBody;
   });
 
   // .immediate() takes the database write lock BEFORE reading, so two reservations

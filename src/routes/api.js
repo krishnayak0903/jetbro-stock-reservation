@@ -9,6 +9,7 @@ const {
   listAuditLogs,
 } = require('../services/stockService');
 const { reserveStock } = require('../services/reservationService');
+const { dispatchStock } = require('../services/dispatchService');
 
 const router = express.Router();
 
@@ -17,56 +18,79 @@ const REQUEST_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 const MAX_QUANTITY = 1000000;
 
 /**
- * Validate POST /api/orders/:orderId/reserve request body in code.
+ * Shared request-body validator for order actions (reserve and dispatch).
  * SQLite accepts floats in INTEGER columns, so we enforce safe integers here.
  */
-function validateReserveBody(req, res, next) {
-  const body = req.body;
-  if (!body || typeof body !== 'object' || Array.isArray(body)) {
-    return next(
-      new AppError(400, ERROR_CODES.VALIDATION_ERROR, 'Request body must be a JSON object')
-    );
-  }
+function validateOrderActionBody({ withAllowPartial = false } = {}) {
+  return (req, res, next) => {
+    const body = req.body;
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      return next(
+        new AppError(400, ERROR_CODES.VALIDATION_ERROR, 'Request body must be a JSON object')
+      );
+    }
 
-  const { requestId, quantity, allowPartial } = body;
+    const { requestId, quantity, allowPartial } = body;
 
-  if (typeof requestId !== 'string' || !REQUEST_ID_PATTERN.test(requestId)) {
-    return next(
-      new AppError(
-        400,
-        ERROR_CODES.VALIDATION_ERROR,
-        'requestId must be a 1-64 character string containing only letters, digits, hyphens, and underscores'
-      )
-    );
-  }
+    if (typeof requestId !== 'string' || !REQUEST_ID_PATTERN.test(requestId)) {
+      return next(
+        new AppError(
+          400,
+          ERROR_CODES.VALIDATION_ERROR,
+          'requestId must be a 1-64 character string containing only letters, digits, hyphens, and underscores'
+        )
+      );
+    }
 
-  if (
-    typeof quantity !== 'number' ||
-    !Number.isSafeInteger(quantity) ||
-    quantity < 1 ||
-    quantity > MAX_QUANTITY
-  ) {
-    return next(
-      new AppError(
-        400,
-        ERROR_CODES.VALIDATION_ERROR,
-        'quantity must be a safe integer between 1 and 1,000,000'
-      )
-    );
-  }
+    if (
+      typeof quantity !== 'number' ||
+      !Number.isSafeInteger(quantity) ||
+      quantity < 1 ||
+      quantity > MAX_QUANTITY
+    ) {
+      return next(
+        new AppError(
+          400,
+          ERROR_CODES.VALIDATION_ERROR,
+          'quantity must be a safe integer between 1 and 1,000,000'
+        )
+      );
+    }
 
-  if (allowPartial !== undefined && typeof allowPartial !== 'boolean') {
-    return next(
-      new AppError(400, ERROR_CODES.VALIDATION_ERROR, 'allowPartial must be a boolean')
-    );
-  }
+    const validated = { requestId, quantity };
 
-  req.validatedBody = {
-    requestId,
-    quantity,
-    allowPartial: allowPartial ?? false,
+    if (withAllowPartial) {
+      if (allowPartial !== undefined && typeof allowPartial !== 'boolean') {
+        return next(
+          new AppError(400, ERROR_CODES.VALIDATION_ERROR, 'allowPartial must be a boolean')
+        );
+      }
+      validated.allowPartial = allowPartial ?? false;
+    }
+
+    req.validatedBody = validated;
+    return next();
   };
-  return next();
+}
+
+/**
+ * Run an order action service and set Idempotent-Replayed when a cached response is returned.
+ */
+function handleOrderAction(actionFn) {
+  return (req, res, next) => {
+    try {
+      const result = actionFn(db, req.user, {
+        orderId: req.params.orderId,
+        ...req.validatedBody,
+      });
+      if (result.replayed) {
+        res.set('Idempotent-Replayed', 'true');
+      }
+      res.status(200).json(result);
+    } catch (err) {
+      next(err);
+    }
+  };
 }
 
 // All API endpoints require a valid demo user via X-User-Id.
@@ -100,22 +124,19 @@ router.get('/orders/:id', (req, res, next) => {
   }
 });
 
-// Middleware order: requireAuth (via router.use above) -> requireRole('SALES') -> validation -> service.
+// Middleware order: requireAuth (via router.use above) -> role guard -> validation -> service.
 router.post(
   '/orders/:orderId/reserve',
   requireRole('SALES'),
-  validateReserveBody,
-  (req, res, next) => {
-    try {
-      const result = reserveStock(db, req.user, {
-        orderId: req.params.orderId,
-        ...req.validatedBody,
-      });
-      res.status(200).json(result);
-    } catch (err) {
-      next(err);
-    }
-  }
+  validateOrderActionBody({ withAllowPartial: true }),
+  handleOrderAction(reserveStock)
+);
+
+router.post(
+  '/orders/:orderId/dispatch',
+  requireRole('WAREHOUSE'),
+  validateOrderActionBody({ withAllowPartial: false }),
+  handleOrderAction(dispatchStock)
 );
 
 router.get('/audit', (req, res, next) => {
