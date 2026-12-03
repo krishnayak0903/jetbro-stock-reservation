@@ -1,0 +1,1 @@
+-- Stage 1 placeholder: database schema will be added in a later stage.
