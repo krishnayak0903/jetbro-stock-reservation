@@ -1,0 +1,24 @@
+const ERROR_CODES = {
+  UNAUTHENTICATED: 'UNAUTHENTICATED',
+  FORBIDDEN: 'FORBIDDEN',
+  VALIDATION_ERROR: 'VALIDATION_ERROR',
+  NOT_FOUND: 'NOT_FOUND',
+  CONFLICT: 'CONFLICT',
+};
+
+/**
+ * Application error carrying an HTTP status code and machine-readable error code.
+ */
+class AppError extends Error {
+  constructor(status, code, message) {
+    super(message);
+    this.name = 'AppError';
+    this.status = status;
+    this.code = code;
+  }
+}
+
+module.exports = {
+  AppError,
+  ERROR_CODES,
+};
