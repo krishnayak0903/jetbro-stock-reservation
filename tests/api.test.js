@@ -134,6 +134,40 @@ describe('Auth and read-only API (main scenario)', () => {
     expect(res.body[1].requestId).toBe('req-1');
   });
 
+  it('returns 401 on GET /api/requests without X-User-Id and returns the stored request after one reserve', async () => {
+    const unauthRes = await request(app).get('/api/requests');
+    expect(unauthRes.status).toBe(401);
+    expect(unauthRes.body).toEqual({
+      error: {
+        code: 'UNAUTHENTICATED',
+        message: expect.any(String),
+      },
+    });
+
+    const reserveRes = await request(app)
+      .post('/api/orders/O-101/reserve')
+      .set('X-User-Id', 'u-sales-1')
+      .send({ requestId: 'REQ-API-1', quantity: 10 });
+    expect(reserveRes.status).toBe(200);
+
+    // Any logged-in role (including Warehouse) can read stored request metadata.
+    const reqRes = await request(app).get('/api/requests').set('X-User-Id', 'u-wh-1');
+    expect(reqRes.status).toBe(200);
+    expect(reqRes.body).toHaveLength(1);
+    expect(reqRes.body[0]).toEqual({
+      requestId: 'REQ-API-1',
+      action: 'RESERVE',
+      actorId: 'u-sales-1',
+      orderId: 'O-101',
+      httpStatus: 200,
+      createdAt: expect.any(String),
+    });
+    expect(reqRes.body[0]).not.toHaveProperty('payloadHash');
+    expect(reqRes.body[0]).not.toHaveProperty('payload_hash');
+    expect(reqRes.body[0]).not.toHaveProperty('responseJson');
+    expect(reqRes.body[0]).not.toHaveProperty('response_json');
+  });
+
   it('preserves malformed JSON 400 and unknown API 404 in standard error format', async () => {
     const badJsonRes = await request(app)
       .post('/api/stock')

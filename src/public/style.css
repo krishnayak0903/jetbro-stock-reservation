@@ -1,0 +1,170 @@
+body {
+  font-family: system-ui, -apple-system, sans-serif;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 16px;
+  color: #1a1a1a;
+  line-height: 1.4;
+}
+
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 12px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid #ccc;
+}
+
+nav a {
+  margin-right: 12px;
+  color: #0b57d0;
+  text-decoration: none;
+}
+
+nav a.active {
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.identity-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(120px, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.card {
+  border: 1px solid #ccc;
+  padding: 10px;
+  background: #fafafa;
+}
+
+.card-label {
+  font-size: 0.85rem;
+  color: #555;
+}
+
+.card-value {
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 16px;
+  font-size: 0.92rem;
+}
+
+th, td {
+  border: 1px solid #ccc;
+  padding: 6px 8px;
+  text-align: left;
+}
+
+th {
+  background: #f2f2f2;
+}
+
+.highlight-reserved {
+  background: #fff3cd;
+  font-weight: 700;
+}
+
+.forms-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.panel {
+  border: 1px solid #ccc;
+  padding: 12px;
+  background: #fff;
+}
+
+.field {
+  margin-bottom: 10px;
+}
+
+.field label {
+  display: block;
+  font-size: 0.9rem;
+  margin-bottom: 4px;
+}
+
+.field-inline {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+input[type="text"],
+input[type="number"],
+select {
+  padding: 5px 8px;
+  border: 1px solid #999;
+  font-size: 0.95rem;
+}
+
+button {
+  padding: 6px 12px;
+  cursor: pointer;
+}
+
+.result-box {
+  margin-top: 12px;
+  padding: 10px;
+  border: 1px solid #999;
+  background: #f9f9f9;
+}
+
+.result-success {
+  border-color: #2e7d32;
+  background: #f3faf3;
+}
+
+.result-error {
+  border: 2px solid #c62828;
+  background: #fff5f5;
+  color: #7f1d1d;
+}
+
+.replay-banner {
+  padding: 8px;
+  margin-bottom: 8px;
+  border: 1px solid #b26a00;
+  background: #fff8e1;
+  font-weight: 700;
+}
+
+pre {
+  margin: 6px 0 0;
+  padding: 8px;
+  background: #f4f4f4;
+  border: 1px solid #ddd;
+  overflow-x: auto;
+  font-size: 0.85rem;
+}
+
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.muted {
+  color: #666;
+  font-size: 0.85rem;
+}

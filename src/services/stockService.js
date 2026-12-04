@@ -95,9 +95,33 @@ function listAuditLogs(db) {
   }));
 }
 
+/**
+ * Return stored idempotency request metadata ordered latest first.
+ * Intentionally omits payload_hash and response_json so internal/cached blobs stay out of list views.
+ */
+function listRequests(db) {
+  const rows = db
+    .prepare(
+      `SELECT request_id, action, actor_id, order_id, http_status, created_at
+       FROM requests
+       ORDER BY created_at DESC, rowid DESC`
+    )
+    .all();
+
+  return rows.map((row) => ({
+    requestId: row.request_id,
+    action: row.action,
+    actorId: row.actor_id,
+    orderId: row.order_id,
+    httpStatus: row.http_status,
+    createdAt: row.created_at,
+  }));
+}
+
 module.exports = {
   getStockSummary,
   getOrder,
   listOrders,
   listAuditLogs,
+  listRequests,
 };

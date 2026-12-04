@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Warehouse Dashboard — ABC Trading</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <nav aria-label="Primary">
+      <a href="stock.html">Stock Dashboard</a>
+      <a href="sales.html">Sales</a>
+      <a href="warehouse.html" class="active">Warehouse</a>
+    </nav>
+    <div class="identity-bar">
+      <label for="user-select">Demo User:</label>
+      <select id="user-select"></select>
+    </div>
+  </header>
+
+  <main>
+    <div class="section-header">
+      <h1>Warehouse Dashboard</h1>
+      <button id="refresh-btn" type="button">Refresh</button>
+    </div>
+    <p id="stock-meta" class="muted">Loading...</p>
+
+    <section id="stock-cards" class="cards" aria-label="Stock summary">
+      <div class="card">
+        <div class="card-label">On-hand</div>
+        <div id="stock-on-hand" class="card-value">-</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Quality-held</div>
+        <div id="stock-quality-held" class="card-value">-</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Reserved</div>
+        <div id="stock-reserved" class="card-value">-</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Available</div>
+        <div id="stock-available" class="card-value">-</div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Orders</h2>
+      <p class="muted">Highlighted active reservation = maximum quantity that can be dispatched for each order.</p>
+      <table id="orders-table">
+        <thead>
+          <tr>
+            <th>order</th>
+            <th>ordered</th>
+            <th>active reservation (max dispatchable)</th>
+            <th>dispatched</th>
+            <th>cancelled</th>
+            <th>open unreserved</th>
+          </tr>
+        </thead>
+        <tbody id="orders-tbody"></tbody>
+      </table>
+    </section>
+
+    <section class="panel">
+      <h2>Dispatch Stock</h2>
+      <form id="dispatch-form" novalidate>
+        <div class="field">
+          <label for="dispatch-order">Order</label>
+          <select id="dispatch-order"></select>
+        </div>
+        <div class="field">
+          <label for="dispatch-qty">Quantity</label>
+          <input id="dispatch-qty" type="number" min="1" step="1" required>
+        </div>
+        <div class="field">
+          <label for="dispatch-request-id">Request ID</label>
+          <div class="field-inline">
+            <input id="dispatch-request-id" type="text" required>
+            <button id="dispatch-new-id" type="button">New ID</button>
+          </div>
+        </div>
+        <button type="submit">Dispatch</button>
+        <div id="dispatch-result" hidden></div>
+      </form>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    const {
+      api,
+      generateRequestId,
+      initUserDropdown,
+      renderStockCards,
+      renderOrdersTable,
+      populateOrderSelect,
+      renderResultPanel,
+      renderInlineValidationError,
+      setupRequestIdInput,
+      parsePositiveWholeNumber,
+    } = window.StockUI;
+
+    async function loadWarehouseData() {
+      const [stockRes, ordersRes] = await Promise.all([
+        api('GET', '/api/stock'),
+        api('GET', '/api/orders'),
+      ]);
+
+      if (stockRes.status === 200) {
+        renderStockCards(stockRes.body);
+      }
+      if (ordersRes.status === 200) {
+        renderOrdersTable(document.getElementById('orders-tbody'), ordersRes.body, {
+          highlightReserved: true,
+        });
+        populateOrderSelect(document.getElementById('dispatch-order'), ordersRes.body);
+      }
+    }
+
+    const dispatchRequestIdInput = document.getElementById('dispatch-request-id');
+    setupRequestIdInput(dispatchRequestIdInput, document.getElementById('dispatch-new-id'));
+
+    document.getElementById('dispatch-form').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const resultEl = document.getElementById('dispatch-result');
+      const orderId = document.getElementById('dispatch-order').value;
+      const qty = parsePositiveWholeNumber(document.getElementById('dispatch-qty').value);
+      const requestId = dispatchRequestIdInput.value.trim();
+
+      // Convenience check only — real validation and business rules live in the backend.
+      if (qty === null) {
+        renderInlineValidationError(resultEl, 'Quantity must be a positive whole number.');
+        return;
+      }
+      if (!requestId) {
+        renderInlineValidationError(resultEl, 'Request ID is required.');
+        return;
+      }
+
+      const res = await api('POST', `/api/orders/${encodeURIComponent(orderId)}/dispatch`, {
+        requestId,
+        quantity: qty,
+      });
+
+      renderResultPanel(resultEl, res);
+
+      // Generate a fresh request ID only after an accepted, non-replayed action.
+      if (res.status >= 200 && res.status < 300 && !(res.body && res.body.replayed)) {
+        dispatchRequestIdInput.value = generateRequestId();
+      }
+
+      await loadWarehouseData();
+    });
+
+    initUserDropdown(loadWarehouseData);
+    document.getElementById('refresh-btn').addEventListener('click', loadWarehouseData);
+    loadWarehouseData();
+  </script>
+</body>
+</html>

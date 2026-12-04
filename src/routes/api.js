@@ -7,6 +7,7 @@ const {
   getOrder,
   listOrders,
   listAuditLogs,
+  listRequests,
 } = require('../services/stockService');
 const { reserveStock } = require('../services/reservationService');
 const { dispatchStock } = require('../services/dispatchService');
@@ -150,6 +151,14 @@ router.post(
 router.get('/audit', (req, res, next) => {
   try {
     res.json(listAuditLogs(db));
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/requests', (req, res, next) => {
+  try {
+    res.json(listRequests(db));
   } catch (err) {
     next(err);
   }

@@ -4,15 +4,15 @@ Generated automatically by `scripts/trace.js` against an isolated temporary SQLi
 
 ## 1. Stock Summary Per Step
 
-| Event | Who | Request ID | Result | Quantity Unfulfilled | On-Hand | Quality-Held | Total Reserved | Available |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Start | - | - | initial | 0 | 100 | 10 | 30 | 60 |
-| R-01 (Reserve 50 for O-101) | u-sales-1 (Sales) | R-01 | accepted | 0 | 100 | 10 | 80 | 10 |
-| R-02 (Reserve 25 for O-102, partial) | u-sales-1 (Sales) | R-02 | partial | 15 | 100 | 10 | 90 | 0 |
-| D-01 (Dispatch 20 for O-101) | u-wh-1 (Warehouse) | D-01 | accepted | 0 | 80 | 10 | 70 | 0 |
-| D-01 repeat (Replay D-01) | u-wh-1 (Warehouse) | D-01 | replayed | 0 | 80 | 10 | 70 | 0 |
-| C-01 (Cancel 30 for O-101) | u-sales-1 (Sales) | C-01 | accepted | 0 | 80 | 10 | 40 | 30 |
-| R-03 (Reserve 15 for O-102, partial) | u-sales-1 (Sales) | R-03 | accepted | 0 | 80 | 10 | 55 | 15 |
+| Event | Who | Request ID | Result | Applied Qty | Quantity Unfulfilled | On-Hand | Quality-Held | Total Reserved | Available |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Start | - | - | initial | 0 | 0 | 100 | 10 | 30 | 60 |
+| R-01 (Reserve 50 for O-101) | u-sales-1 (Sales) | R-01 | accepted | 50 | 0 | 100 | 10 | 80 | 10 |
+| R-02 (Reserve 25 for O-102, partial) | u-sales-1 (Sales) | R-02 | partial | 10 | 15 | 100 | 10 | 90 | 0 |
+| D-01 (Dispatch 20 for O-101) | u-wh-1 (Warehouse) | D-01 | accepted | 20 | 0 | 80 | 10 | 70 | 0 |
+| D-01 repeat (Replay D-01) | u-wh-1 (Warehouse) | D-01 | replayed | 0 | 0 | 80 | 10 | 70 | 0 |
+| C-01 (Cancel 30 for O-101) | u-sales-1 (Sales) | C-01 | accepted | 30 | 0 | 80 | 10 | 40 | 30 |
+| R-03 (Reserve 15 for O-102, partial) | u-sales-1 (Sales) | R-03 | accepted | 15 | 0 | 80 | 10 | 55 | 15 |
 
 ## 2. Order Balances Per Step (O-100, O-101, O-102)
 

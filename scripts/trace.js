@@ -51,7 +51,7 @@ function main() {
 
     const steps = [];
 
-    function recordStep({ event, who, requestId, result, unfulfilledQty }) {
+    function recordStep({ event, who, requestId, result, appliedQty, unfulfilledQty }) {
       const stock = getStockSummary(db);
       const orders = listOrders(db);
       steps.push({
@@ -59,6 +59,7 @@ function main() {
         who,
         requestId,
         result,
+        appliedQty,
         unfulfilledQty,
         stock,
         orders,
@@ -71,6 +72,7 @@ function main() {
       who: '-',
       requestId: '-',
       result: 'initial',
+      appliedQty: 0,
       unfulfilledQty: 0,
     });
 
@@ -86,6 +88,7 @@ function main() {
       who: `${salesActor.id} (Sales)`,
       requestId: r01.requestId,
       result: deriveResultLabel(r01),
+      appliedQty: r01.replayed ? 0 : r01.reservedQty,
       unfulfilledQty: r01.unfulfilledQty,
     });
 
@@ -101,6 +104,7 @@ function main() {
       who: `${salesActor.id} (Sales)`,
       requestId: r02.requestId,
       result: deriveResultLabel(r02),
+      appliedQty: r02.replayed ? 0 : r02.reservedQty,
       unfulfilledQty: r02.unfulfilledQty,
     });
 
@@ -115,6 +119,7 @@ function main() {
       who: `${warehouseActor.id} (Warehouse)`,
       requestId: d01.requestId,
       result: deriveResultLabel(d01),
+      appliedQty: d01.replayed ? 0 : d01.quantity,
       unfulfilledQty: 0,
     });
 
@@ -129,6 +134,7 @@ function main() {
       who: `${warehouseActor.id} (Warehouse)`,
       requestId: d01Repeat.requestId,
       result: deriveResultLabel(d01Repeat),
+      appliedQty: d01Repeat.replayed ? 0 : d01Repeat.quantity,
       unfulfilledQty: 0,
     });
 
@@ -143,6 +149,7 @@ function main() {
       who: `${salesActor.id} (Sales)`,
       requestId: c01.requestId,
       result: deriveResultLabel(c01),
+      appliedQty: c01.replayed ? 0 : c01.quantity,
       unfulfilledQty: 0,
     });
 
@@ -158,6 +165,7 @@ function main() {
       who: `${salesActor.id} (Sales)`,
       requestId: r03.requestId,
       result: deriveResultLabel(r03),
+      appliedQty: r03.replayed ? 0 : r03.reservedQty,
       unfulfilledQty: r03.unfulfilledQty,
     });
 
@@ -167,6 +175,7 @@ function main() {
         'Who',
         'Request ID',
         'Result',
+        'Applied Qty',
         'Quantity Unfulfilled',
         'On-Hand',
         'Quality-Held',
@@ -178,6 +187,7 @@ function main() {
         s.who,
         s.requestId,
         s.result,
+        s.appliedQty,
         s.unfulfilledQty,
         s.stock.onHand,
         s.stock.qualityHeld,

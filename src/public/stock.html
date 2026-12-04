@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Stock Dashboard — ABC Trading</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <nav aria-label="Primary">
+      <a href="stock.html" class="active">Stock Dashboard</a>
+      <a href="sales.html">Sales</a>
+      <a href="warehouse.html">Warehouse</a>
+    </nav>
+    <div class="identity-bar">
+      <label for="user-select">Demo User:</label>
+      <select id="user-select"></select>
+    </div>
+  </header>
+
+  <main>
+    <div class="section-header">
+      <h1>Stock Dashboard</h1>
+      <button id="refresh-btn" type="button">Refresh</button>
+    </div>
+    <p id="stock-meta" class="muted">Loading...</p>
+    <div id="dashboard-error" class="result-box result-error" hidden></div>
+
+    <section id="stock-cards" class="cards" aria-label="Stock summary">
+      <div class="card">
+        <div class="card-label">On-hand</div>
+        <div id="stock-on-hand" class="card-value">-</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Quality-held</div>
+        <div id="stock-quality-held" class="card-value">-</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Reserved</div>
+        <div id="stock-reserved" class="card-value">-</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Available</div>
+        <div id="stock-available" class="card-value">-</div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Orders</h2>
+      <table id="orders-table">
+        <thead>
+          <tr>
+            <th>order</th>
+            <th>ordered</th>
+            <th>active reservation</th>
+            <th>dispatched</th>
+            <th>cancelled</th>
+            <th>open unreserved</th>
+          </tr>
+        </thead>
+        <tbody id="orders-tbody"></tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2>Audit Log</h2>
+      <table id="audit-table">
+        <thead>
+          <tr>
+            <th>time</th>
+            <th>actor</th>
+            <th>request ID</th>
+            <th>action</th>
+            <th>order</th>
+            <th>quantity</th>
+          </tr>
+        </thead>
+        <tbody id="audit-tbody"></tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2>Stored Requests</h2>
+      <table id="requests-table">
+        <thead>
+          <tr>
+            <th>request ID</th>
+            <th>action</th>
+            <th>actor</th>
+            <th>order</th>
+            <th>status</th>
+            <th>time</th>
+          </tr>
+        </thead>
+        <tbody id="requests-tbody"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    const { api, initUserDropdown, renderStockCards, renderOrdersTable, createTextCell } = window.StockUI;
+
+    function renderAuditTable(rows) {
+      const tbody = document.getElementById('audit-tbody');
+      tbody.textContent = '';
+
+      if (!Array.isArray(rows) || rows.length === 0) {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 6;
+        td.textContent = 'No audit events yet.';
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+        return;
+      }
+
+      for (const row of rows) {
+        const tr = document.createElement('tr');
+        tr.appendChild(createTextCell(row.createdAt));
+        tr.appendChild(createTextCell(row.actorId));
+        tr.appendChild(createTextCell(row.requestId));
+        tr.appendChild(createTextCell(row.action));
+        tr.appendChild(createTextCell(row.orderId));
+        tr.appendChild(createTextCell(row.quantity));
+        tbody.appendChild(tr);
+      }
+    }
+
+    function renderRequestsTable(rows) {
+      const tbody = document.getElementById('requests-tbody');
+      tbody.textContent = '';
+
+      if (!Array.isArray(rows) || rows.length === 0) {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 6;
+        td.textContent = 'No stored requests yet.';
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+        return;
+      }
+
+      for (const row of rows) {
+        const tr = document.createElement('tr');
+        tr.appendChild(createTextCell(row.requestId));
+        tr.appendChild(createTextCell(row.action));
+        tr.appendChild(createTextCell(row.actorId));
+        tr.appendChild(createTextCell(row.orderId));
+        tr.appendChild(createTextCell(row.httpStatus));
+        tr.appendChild(createTextCell(row.createdAt));
+        tbody.appendChild(tr);
+      }
+    }
+
+    async function loadDashboard() {
+      const errBox = document.getElementById('dashboard-error');
+      errBox.hidden = true;
+      errBox.textContent = '';
+
+      const [stockRes, ordersRes, auditRes, reqRes] = await Promise.all([
+        api('GET', '/api/stock'),
+        api('GET', '/api/orders'),
+        api('GET', '/api/audit'),
+        api('GET', '/api/requests'),
+      ]);
+
+      const firstErr = [stockRes, ordersRes, auditRes, reqRes].find(
+        (r) => r.status < 200 || r.status >= 300
+      );
+      if (firstErr) {
+        window.StockUI.renderResultPanel(errBox, firstErr);
+        return;
+      }
+
+      renderStockCards(stockRes.body);
+      renderOrdersTable(document.getElementById('orders-tbody'), ordersRes.body);
+      renderAuditTable(auditRes.body);
+      renderRequestsTable(reqRes.body);
+    }
+
+    initUserDropdown(loadDashboard);
+    document.getElementById('refresh-btn').addEventListener('click', loadDashboard);
+    window.addEventListener('focus', loadDashboard);
+    loadDashboard();
+  </script>
+</body>
+</html>

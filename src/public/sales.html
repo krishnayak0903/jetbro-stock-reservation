@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Sales Dashboard — ABC Trading</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <nav aria-label="Primary">
+      <a href="stock.html">Stock Dashboard</a>
+      <a href="sales.html" class="active">Sales</a>
+      <a href="warehouse.html">Warehouse</a>
+    </nav>
+    <div class="identity-bar">
+      <label for="user-select">Demo User:</label>
+      <select id="user-select"></select>
+    </div>
+  </header>
+
+  <main>
+    <div class="section-header">
+      <h1>Sales Dashboard</h1>
+      <button id="refresh-btn" type="button">Refresh</button>
+    </div>
+    <p id="stock-meta" class="muted">Loading...</p>
+
+    <section id="stock-cards" class="cards" aria-label="Stock summary">
+      <div class="card">
+        <div class="card-label">On-hand</div>
+        <div id="stock-on-hand" class="card-value">-</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Quality-held</div>
+        <div id="stock-quality-held" class="card-value">-</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Reserved</div>
+        <div id="stock-reserved" class="card-value">-</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Available</div>
+        <div id="stock-available" class="card-value">-</div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Orders</h2>
+      <table id="orders-table">
+        <thead>
+          <tr>
+            <th>order</th>
+            <th>ordered</th>
+            <th>active reservation</th>
+            <th>dispatched</th>
+            <th>cancelled</th>
+            <th>open unreserved</th>
+          </tr>
+        </thead>
+        <tbody id="orders-tbody"></tbody>
+      </table>
+    </section>
+
+    <section class="forms-grid">
+      <form id="reserve-form" class="panel" novalidate>
+        <h2>Reserve Stock</h2>
+        <div class="field">
+          <label for="reserve-order">Order</label>
+          <select id="reserve-order"></select>
+        </div>
+        <div class="field">
+          <label for="reserve-qty">Quantity</label>
+          <input id="reserve-qty" type="number" min="1" step="1" required>
+        </div>
+        <div class="field">
+          <label>
+            <input id="reserve-partial" type="checkbox">
+            allow partial reservation
+          </label>
+        </div>
+        <div class="field">
+          <label for="reserve-request-id">Request ID</label>
+          <div class="field-inline">
+            <input id="reserve-request-id" type="text" required>
+            <button id="reserve-new-id" type="button">New ID</button>
+          </div>
+        </div>
+        <button type="submit">Reserve</button>
+        <div id="reserve-result" hidden></div>
+      </form>
+
+      <form id="cancel-form" class="panel" novalidate>
+        <h2>Cancel Order Quantity</h2>
+        <div class="field">
+          <label for="cancel-order">Order</label>
+          <select id="cancel-order"></select>
+        </div>
+        <div class="field">
+          <label for="cancel-qty">Quantity</label>
+          <input id="cancel-qty" type="number" min="1" step="1" required>
+        </div>
+        <div class="field">
+          <label for="cancel-request-id">Request ID</label>
+          <div class="field-inline">
+            <input id="cancel-request-id" type="text" required>
+            <button id="cancel-new-id" type="button">New ID</button>
+          </div>
+        </div>
+        <button type="submit">Cancel Quantity</button>
+        <div id="cancel-result" hidden></div>
+      </form>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    const {
+      api,
+      generateRequestId,
+      initUserDropdown,
+      renderStockCards,
+      renderOrdersTable,
+      populateOrderSelect,
+      renderResultPanel,
+      renderInlineValidationError,
+      setupRequestIdInput,
+      parsePositiveWholeNumber,
+    } = window.StockUI;
+
+    async function loadSalesData() {
+      const [stockRes, ordersRes] = await Promise.all([
+        api('GET', '/api/stock'),
+        api('GET', '/api/orders'),
+      ]);
+
+      if (stockRes.status === 200) {
+        renderStockCards(stockRes.body);
+      }
+      if (ordersRes.status === 200) {
+        renderOrdersTable(document.getElementById('orders-tbody'), ordersRes.body);
+        populateOrderSelect(document.getElementById('reserve-order'), ordersRes.body);
+        populateOrderSelect(document.getElementById('cancel-order'), ordersRes.body);
+      }
+    }
+
+    const reserveRequestIdInput = document.getElementById('reserve-request-id');
+    const cancelRequestIdInput = document.getElementById('cancel-request-id');
+    setupRequestIdInput(reserveRequestIdInput, document.getElementById('reserve-new-id'));
+    setupRequestIdInput(cancelRequestIdInput, document.getElementById('cancel-new-id'));
+
+    document.getElementById('reserve-form').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const resultEl = document.getElementById('reserve-result');
+      const orderId = document.getElementById('reserve-order').value;
+      const qty = parsePositiveWholeNumber(document.getElementById('reserve-qty').value);
+      const allowPartial = document.getElementById('reserve-partial').checked;
+      const requestId = reserveRequestIdInput.value.trim();
+
+      // Convenience check only — real validation and business rules live in the backend.
+      if (qty === null) {
+        renderInlineValidationError(resultEl, 'Quantity must be a positive whole number.');
+        return;
+      }
+      if (!requestId) {
+        renderInlineValidationError(resultEl, 'Request ID is required.');
+        return;
+      }
+
+      const res = await api('POST', `/api/orders/${encodeURIComponent(orderId)}/reserve`, {
+        requestId,
+        quantity: qty,
+        allowPartial,
+      });
+
+      renderResultPanel(resultEl, res);
+
+      // Generate a fresh request ID only after an accepted, non-replayed action.
+      if (res.status >= 200 && res.status < 300 && !(res.body && res.body.replayed)) {
+        reserveRequestIdInput.value = generateRequestId();
+      }
+
+      await loadSalesData();
+    });
+
+    document.getElementById('cancel-form').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const resultEl = document.getElementById('cancel-result');
+      const orderId = document.getElementById('cancel-order').value;
+      const qty = parsePositiveWholeNumber(document.getElementById('cancel-qty').value);
+      const requestId = cancelRequestIdInput.value.trim();
+
+      // Convenience check only — real validation and business rules live in the backend.
+      if (qty === null) {
+        renderInlineValidationError(resultEl, 'Quantity must be a positive whole number.');
+        return;
+      }
+      if (!requestId) {
+        renderInlineValidationError(resultEl, 'Request ID is required.');
+        return;
+      }
+
+      const res = await api('POST', `/api/orders/${encodeURIComponent(orderId)}/cancel`, {
+        requestId,
+        quantity: qty,
+      });
+
+      renderResultPanel(resultEl, res);
+
+      // Generate a fresh request ID only after an accepted, non-replayed action.
+      if (res.status >= 200 && res.status < 300 && !(res.body && res.body.replayed)) {
+        cancelRequestIdInput.value = generateRequestId();
+      }
+
+      await loadSalesData();
+    });
+
+    initUserDropdown(loadSalesData);
+    document.getElementById('refresh-btn').addEventListener('click', loadSalesData);
+    loadSalesData();
+  </script>
+</body>
+</html>
