@@ -99,8 +99,7 @@
 
   <script src="app.js"></script>
   <script>
-    const { api, initUserDropdown, renderStockCards, renderOrdersTable, createTextCell } = window.StockUI;
-
+    // Uses shared helpers declared globally by app.js.
     function renderAuditTable(rows) {
       const tbody = document.getElementById('audit-tbody');
       tbody.textContent = '';

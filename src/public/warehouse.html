@@ -88,19 +88,7 @@
 
   <script src="app.js"></script>
   <script>
-    const {
-      api,
-      generateRequestId,
-      initUserDropdown,
-      renderStockCards,
-      renderOrdersTable,
-      populateOrderSelect,
-      renderResultPanel,
-      renderInlineValidationError,
-      setupRequestIdInput,
-      parsePositiveWholeNumber,
-    } = window.StockUI;
-
+    // Uses shared helpers declared globally by app.js.
     async function loadWarehouseData() {
       const [stockRes, ordersRes] = await Promise.all([
         api('GET', '/api/stock'),
