@@ -7,7 +7,8 @@
     "start": "node src/server.js",
     "test": "vitest run",
     "seed": "node scripts/seed.js",
-    "reset": "node scripts/reset.js"
+    "reset": "node scripts/reset.js",
+    "trace": "node scripts/trace.js"
   },
   "keywords": [],
   "type": "commonjs",

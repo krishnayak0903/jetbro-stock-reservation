@@ -21,4 +21,7 @@ db.pragma('foreign_keys = ON');
 // Use Write-Ahead Logging for safer and faster concurrent reads and writes.
 db.pragma('journal_mode = WAL');
 
+// Wait up to 5000 ms for SQLite write locks instead of failing immediately with SQLITE_BUSY.
+db.pragma('busy_timeout = 5000');
+
 module.exports = db;

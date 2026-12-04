@@ -10,6 +10,7 @@ const {
 } = require('../services/stockService');
 const { reserveStock } = require('../services/reservationService');
 const { dispatchStock } = require('../services/dispatchService');
+const { cancelOrder } = require('../services/cancelService');
 
 const router = express.Router();
 
@@ -137,6 +138,13 @@ router.post(
   requireRole('WAREHOUSE'),
   validateOrderActionBody({ withAllowPartial: false }),
   handleOrderAction(dispatchStock)
+);
+
+router.post(
+  '/orders/:orderId/cancel',
+  requireRole('SALES'),
+  validateOrderActionBody({ withAllowPartial: false }),
+  handleOrderAction(cancelOrder)
 );
 
 router.get('/audit', (req, res, next) => {
