@@ -180,7 +180,9 @@ function buildActionSummary(body) {
 
 function appendLabeledPre(parent, labelText, data) {
   const block = document.createElement('div');
+  block.className = 'json-block';
   const title = document.createElement('strong');
+  title.className = 'json-label';
   title.textContent = labelText;
   const pre = document.createElement('pre');
   pre.textContent = JSON.stringify(data, null, 2);
@@ -202,12 +204,14 @@ function renderResultPanel(container, result) {
   if (status < 200 || status >= 300) {
     container.className = 'result-box result-error';
     const heading = document.createElement('strong');
+    heading.className = 'result-heading';
     const code = body && body.error && body.error.code ? body.error.code : 'ERROR';
     const message =
       body && body.error && body.error.message ? body.error.message : 'Request failed';
-    heading.textContent = `Error (HTTP ${status}) — ${code}`;
+    heading.textContent = `HTTP ${status} · ${code}`;
 
     const msgP = document.createElement('p');
+    msgP.className = 'result-message';
     msgP.textContent = message;
 
     container.appendChild(heading);
@@ -215,25 +219,31 @@ function renderResultPanel(container, result) {
     return;
   }
 
-  container.className = 'result-box result-success';
-
   if (body && body.replayed === true) {
+    container.className = 'result-box result-replay';
     const banner = document.createElement('div');
     banner.className = 'replay-banner';
     banner.textContent = 'Duplicate request: original result returned, no change made';
     container.appendChild(banner);
 
     const summary = document.createElement('p');
+    summary.className = 'result-summary';
     summary.textContent = buildActionSummary(body);
     container.appendChild(summary);
 
+    const grid = document.createElement('div');
+    grid.className = 'replay-grid';
     const { replayed, current, ...originalResult } = body;
-    appendLabeledPre(container, 'Original Result (replayed: true)', originalResult);
-    appendLabeledPre(container, 'Live Current Balances', current);
+    appendLabeledPre(grid, 'Original result', originalResult);
+    appendLabeledPre(grid, 'Current balances', current);
+    container.appendChild(grid);
     return;
   }
 
+  container.className = 'result-box result-success';
+
   const summary = document.createElement('p');
+  summary.className = 'result-summary';
   summary.textContent = `HTTP ${status}: ${buildActionSummary(body)}`;
   container.appendChild(summary);
   appendLabeledPre(container, 'Response JSON', body);
@@ -289,4 +299,20 @@ window.StockUI = {
   setupRequestIdInput,
   parsePositiveWholeNumber,
   createTextCell,
+  createActionCell(action) {
+    const td = document.createElement('td');
+    const badge = document.createElement('span');
+    const normalized = action === null || action === undefined ? '-' : String(action);
+    badge.textContent = normalized;
+    badge.classList.add('action-badge');
+    if (normalized === 'RESERVE') {
+      badge.classList.add('action-reserve');
+    } else if (normalized === 'DISPATCH') {
+      badge.classList.add('action-dispatch');
+    } else if (normalized === 'CANCEL') {
+      badge.classList.add('action-cancel');
+    }
+    td.appendChild(badge);
+    return td;
+  },
 };

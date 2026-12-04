@@ -2,28 +2,37 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Warehouse Dashboard — ABC Trading</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header class="topbar">
-    <nav aria-label="Primary">
-      <a href="stock.html">Stock Dashboard</a>
-      <a href="sales.html">Sales</a>
-      <a href="warehouse.html" class="active">Warehouse</a>
-    </nav>
-    <div class="identity-bar">
-      <label for="user-select">Demo User:</label>
-      <select id="user-select"></select>
+    <div class="topbar-inner">
+      <div class="topbar-left">
+        <span class="brand">ABC Trading · Stock Control</span>
+        <nav aria-label="Primary">
+          <a href="stock.html">Stock Dashboard</a>
+          <a href="sales.html">Sales</a>
+          <a href="warehouse.html" class="active">Warehouse</a>
+        </nav>
+      </div>
+      <div class="identity-bar">
+        <label for="user-select">Demo User:</label>
+        <select id="user-select"></select>
+      </div>
     </div>
   </header>
 
-  <main>
+  <main class="container">
     <div class="section-header">
-      <h1>Warehouse Dashboard</h1>
-      <button id="refresh-btn" type="button">Refresh</button>
+      <div class="page-title">
+        <h1>Warehouse Dashboard</h1>
+        <p class="subtitle">Verify active reservations and dispatch stock for order fulfilment.</p>
+        <p id="stock-meta" class="muted meta-line">Loading...</p>
+      </div>
+      <button id="refresh-btn" type="button" class="btn btn-secondary">Refresh</button>
     </div>
-    <p id="stock-meta" class="muted">Loading...</p>
 
     <section id="stock-cards" class="cards" aria-label="Stock summary">
       <div class="card">
@@ -38,31 +47,35 @@
         <div class="card-label">Reserved</div>
         <div id="stock-reserved" class="card-value">-</div>
       </div>
-      <div class="card">
+      <div class="card card-available">
         <div class="card-label">Available</div>
         <div id="stock-available" class="card-value">-</div>
       </div>
     </section>
 
-    <section>
+    <section class="section">
       <h2>Orders</h2>
-      <p class="muted">Highlighted active reservation = maximum quantity that can be dispatched for each order.</p>
-      <table id="orders-table">
-        <thead>
-          <tr>
-            <th>order</th>
-            <th>ordered</th>
-            <th>active reservation (max dispatchable)</th>
-            <th>dispatched</th>
-            <th>cancelled</th>
-            <th>open unreserved</th>
-          </tr>
-        </thead>
-        <tbody id="orders-tbody"></tbody>
-      </table>
+      <p class="muted section-note">Highlighted active reservation = maximum quantity that can be dispatched for each order.</p>
+      <div class="table-card">
+        <div class="table-scroll">
+          <table id="orders-table">
+            <thead>
+              <tr>
+                <th>order</th>
+                <th>ordered</th>
+                <th>active reservation (max dispatchable)</th>
+                <th>dispatched</th>
+                <th>cancelled</th>
+                <th>open unreserved</th>
+              </tr>
+            </thead>
+            <tbody id="orders-tbody"></tbody>
+          </table>
+        </div>
+      </div>
     </section>
 
-    <section class="panel">
+    <section class="panel panel-single">
       <h2>Dispatch Stock</h2>
       <form id="dispatch-form" novalidate>
         <div class="field">
@@ -77,10 +90,10 @@
           <label for="dispatch-request-id">Request ID</label>
           <div class="field-inline">
             <input id="dispatch-request-id" type="text" required>
-            <button id="dispatch-new-id" type="button">New ID</button>
+            <button id="dispatch-new-id" type="button" class="btn btn-secondary">New ID</button>
           </div>
         </div>
-        <button type="submit">Dispatch</button>
+        <button type="submit" class="btn btn-primary">Dispatch</button>
         <div id="dispatch-result" hidden></div>
       </form>
     </section>
@@ -126,19 +139,25 @@
         return;
       }
 
-      const res = await api('POST', `/api/orders/${encodeURIComponent(orderId)}/dispatch`, {
-        requestId,
-        quantity: qty,
-      });
+      const submitBtn = event.currentTarget.querySelector('button[type="submit"]');
+      if (submitBtn) submitBtn.disabled = true;
+      try {
+        const res = await api('POST', `/api/orders/${encodeURIComponent(orderId)}/dispatch`, {
+          requestId,
+          quantity: qty,
+        });
 
-      renderResultPanel(resultEl, res);
+        renderResultPanel(resultEl, res);
 
-      // Generate a fresh request ID only after an accepted, non-replayed action.
-      if (res.status >= 200 && res.status < 300 && !(res.body && res.body.replayed)) {
-        dispatchRequestIdInput.value = generateRequestId();
+        // Generate a fresh request ID only after an accepted, non-replayed action.
+        if (res.status >= 200 && res.status < 300 && !(res.body && res.body.replayed)) {
+          dispatchRequestIdInput.value = generateRequestId();
+        }
+
+        await loadWarehouseData();
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
       }
-
-      await loadWarehouseData();
     });
 
     initUserDropdown(loadWarehouseData);

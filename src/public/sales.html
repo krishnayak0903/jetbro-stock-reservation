@@ -2,28 +2,37 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sales Dashboard — ABC Trading</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header class="topbar">
-    <nav aria-label="Primary">
-      <a href="stock.html">Stock Dashboard</a>
-      <a href="sales.html" class="active">Sales</a>
-      <a href="warehouse.html">Warehouse</a>
-    </nav>
-    <div class="identity-bar">
-      <label for="user-select">Demo User:</label>
-      <select id="user-select"></select>
+    <div class="topbar-inner">
+      <div class="topbar-left">
+        <span class="brand">ABC Trading · Stock Control</span>
+        <nav aria-label="Primary">
+          <a href="stock.html">Stock Dashboard</a>
+          <a href="sales.html" class="active">Sales</a>
+          <a href="warehouse.html">Warehouse</a>
+        </nav>
+      </div>
+      <div class="identity-bar">
+        <label for="user-select">Demo User:</label>
+        <select id="user-select"></select>
+      </div>
     </div>
   </header>
 
-  <main>
+  <main class="container">
     <div class="section-header">
-      <h1>Sales Dashboard</h1>
-      <button id="refresh-btn" type="button">Refresh</button>
+      <div class="page-title">
+        <h1>Sales Dashboard</h1>
+        <p class="subtitle">Reserve available stock or cancel open and reserved order quantities.</p>
+        <p id="stock-meta" class="muted meta-line">Loading...</p>
+      </div>
+      <button id="refresh-btn" type="button" class="btn btn-secondary">Refresh</button>
     </div>
-    <p id="stock-meta" class="muted">Loading...</p>
 
     <section id="stock-cards" class="cards" aria-label="Stock summary">
       <div class="card">
@@ -38,27 +47,31 @@
         <div class="card-label">Reserved</div>
         <div id="stock-reserved" class="card-value">-</div>
       </div>
-      <div class="card">
+      <div class="card card-available">
         <div class="card-label">Available</div>
         <div id="stock-available" class="card-value">-</div>
       </div>
     </section>
 
-    <section>
+    <section class="section">
       <h2>Orders</h2>
-      <table id="orders-table">
-        <thead>
-          <tr>
-            <th>order</th>
-            <th>ordered</th>
-            <th>active reservation</th>
-            <th>dispatched</th>
-            <th>cancelled</th>
-            <th>open unreserved</th>
-          </tr>
-        </thead>
-        <tbody id="orders-tbody"></tbody>
-      </table>
+      <div class="table-card">
+        <div class="table-scroll">
+          <table id="orders-table">
+            <thead>
+              <tr>
+                <th>order</th>
+                <th>ordered</th>
+                <th>active reservation</th>
+                <th>dispatched</th>
+                <th>cancelled</th>
+                <th>open unreserved</th>
+              </tr>
+            </thead>
+            <tbody id="orders-tbody"></tbody>
+          </table>
+        </div>
+      </div>
     </section>
 
     <section class="forms-grid">
@@ -73,7 +86,7 @@
           <input id="reserve-qty" type="number" min="1" step="1" required>
         </div>
         <div class="field">
-          <label>
+          <label class="checkbox-label">
             <input id="reserve-partial" type="checkbox">
             allow partial reservation
           </label>
@@ -82,10 +95,10 @@
           <label for="reserve-request-id">Request ID</label>
           <div class="field-inline">
             <input id="reserve-request-id" type="text" required>
-            <button id="reserve-new-id" type="button">New ID</button>
+            <button id="reserve-new-id" type="button" class="btn btn-secondary">New ID</button>
           </div>
         </div>
-        <button type="submit">Reserve</button>
+        <button type="submit" class="btn btn-primary">Reserve</button>
         <div id="reserve-result" hidden></div>
       </form>
 
@@ -103,10 +116,10 @@
           <label for="cancel-request-id">Request ID</label>
           <div class="field-inline">
             <input id="cancel-request-id" type="text" required>
-            <button id="cancel-new-id" type="button">New ID</button>
+            <button id="cancel-new-id" type="button" class="btn btn-secondary">New ID</button>
           </div>
         </div>
-        <button type="submit">Cancel Quantity</button>
+        <button type="submit" class="btn btn-primary">Cancel Quantity</button>
         <div id="cancel-result" hidden></div>
       </form>
     </section>
@@ -154,20 +167,26 @@
         return;
       }
 
-      const res = await api('POST', `/api/orders/${encodeURIComponent(orderId)}/reserve`, {
-        requestId,
-        quantity: qty,
-        allowPartial,
-      });
+      const submitBtn = event.currentTarget.querySelector('button[type="submit"]');
+      if (submitBtn) submitBtn.disabled = true;
+      try {
+        const res = await api('POST', `/api/orders/${encodeURIComponent(orderId)}/reserve`, {
+          requestId,
+          quantity: qty,
+          allowPartial,
+        });
 
-      renderResultPanel(resultEl, res);
+        renderResultPanel(resultEl, res);
 
-      // Generate a fresh request ID only after an accepted, non-replayed action.
-      if (res.status >= 200 && res.status < 300 && !(res.body && res.body.replayed)) {
-        reserveRequestIdInput.value = generateRequestId();
+        // Generate a fresh request ID only after an accepted, non-replayed action.
+        if (res.status >= 200 && res.status < 300 && !(res.body && res.body.replayed)) {
+          reserveRequestIdInput.value = generateRequestId();
+        }
+
+        await loadSalesData();
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
       }
-
-      await loadSalesData();
     });
 
     document.getElementById('cancel-form').addEventListener('submit', async (event) => {
@@ -187,19 +206,25 @@
         return;
       }
 
-      const res = await api('POST', `/api/orders/${encodeURIComponent(orderId)}/cancel`, {
-        requestId,
-        quantity: qty,
-      });
+      const submitBtn = event.currentTarget.querySelector('button[type="submit"]');
+      if (submitBtn) submitBtn.disabled = true;
+      try {
+        const res = await api('POST', `/api/orders/${encodeURIComponent(orderId)}/cancel`, {
+          requestId,
+          quantity: qty,
+        });
 
-      renderResultPanel(resultEl, res);
+        renderResultPanel(resultEl, res);
 
-      // Generate a fresh request ID only after an accepted, non-replayed action.
-      if (res.status >= 200 && res.status < 300 && !(res.body && res.body.replayed)) {
-        cancelRequestIdInput.value = generateRequestId();
+        // Generate a fresh request ID only after an accepted, non-replayed action.
+        if (res.status >= 200 && res.status < 300 && !(res.body && res.body.replayed)) {
+          cancelRequestIdInput.value = generateRequestId();
+        }
+
+        await loadSalesData();
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
       }
-
-      await loadSalesData();
     });
 
     initUserDropdown(loadSalesData);

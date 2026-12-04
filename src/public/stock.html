@@ -2,28 +2,37 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Stock Dashboard — ABC Trading</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header class="topbar">
-    <nav aria-label="Primary">
-      <a href="stock.html" class="active">Stock Dashboard</a>
-      <a href="sales.html">Sales</a>
-      <a href="warehouse.html">Warehouse</a>
-    </nav>
-    <div class="identity-bar">
-      <label for="user-select">Demo User:</label>
-      <select id="user-select"></select>
+    <div class="topbar-inner">
+      <div class="topbar-left">
+        <span class="brand">ABC Trading · Stock Control</span>
+        <nav aria-label="Primary">
+          <a href="stock.html" class="active">Stock Dashboard</a>
+          <a href="sales.html">Sales</a>
+          <a href="warehouse.html">Warehouse</a>
+        </nav>
+      </div>
+      <div class="identity-bar">
+        <label for="user-select">Demo User:</label>
+        <select id="user-select"></select>
+      </div>
     </div>
   </header>
 
-  <main>
+  <main class="container">
     <div class="section-header">
-      <h1>Stock Dashboard</h1>
-      <button id="refresh-btn" type="button">Refresh</button>
+      <div class="page-title">
+        <h1>Stock Dashboard</h1>
+        <p class="subtitle">Overview of inventory balances, orders, audit trail, and stored requests.</p>
+        <p id="stock-meta" class="muted meta-line">Loading...</p>
+      </div>
+      <button id="refresh-btn" type="button" class="btn btn-secondary">Refresh</button>
     </div>
-    <p id="stock-meta" class="muted">Loading...</p>
     <div id="dashboard-error" class="result-box result-error" hidden></div>
 
     <section id="stock-cards" class="cards" aria-label="Stock summary">
@@ -39,61 +48,73 @@
         <div class="card-label">Reserved</div>
         <div id="stock-reserved" class="card-value">-</div>
       </div>
-      <div class="card">
+      <div class="card card-available">
         <div class="card-label">Available</div>
         <div id="stock-available" class="card-value">-</div>
       </div>
     </section>
 
-    <section>
+    <section class="section">
       <h2>Orders</h2>
-      <table id="orders-table">
-        <thead>
-          <tr>
-            <th>order</th>
-            <th>ordered</th>
-            <th>active reservation</th>
-            <th>dispatched</th>
-            <th>cancelled</th>
-            <th>open unreserved</th>
-          </tr>
-        </thead>
-        <tbody id="orders-tbody"></tbody>
-      </table>
+      <div class="table-card">
+        <div class="table-scroll">
+          <table id="orders-table">
+            <thead>
+              <tr>
+                <th>order</th>
+                <th>ordered</th>
+                <th>active reservation</th>
+                <th>dispatched</th>
+                <th>cancelled</th>
+                <th>open unreserved</th>
+              </tr>
+            </thead>
+            <tbody id="orders-tbody"></tbody>
+          </table>
+        </div>
+      </div>
     </section>
 
-    <section>
+    <section class="section">
       <h2>Audit Log</h2>
-      <table id="audit-table">
-        <thead>
-          <tr>
-            <th>time</th>
-            <th>actor</th>
-            <th>request ID</th>
-            <th>action</th>
-            <th>order</th>
-            <th>quantity</th>
-          </tr>
-        </thead>
-        <tbody id="audit-tbody"></tbody>
-      </table>
+      <div class="table-card">
+        <div class="table-scroll">
+          <table id="audit-table">
+            <thead>
+              <tr>
+                <th>time</th>
+                <th>actor</th>
+                <th>request ID</th>
+                <th>action</th>
+                <th>order</th>
+                <th>quantity</th>
+              </tr>
+            </thead>
+            <tbody id="audit-tbody"></tbody>
+          </table>
+        </div>
+      </div>
     </section>
 
-    <section>
+    <section class="section">
       <h2>Stored Requests</h2>
-      <table id="requests-table">
-        <thead>
-          <tr>
-            <th>request ID</th>
-            <th>action</th>
-            <th>actor</th>
-            <th>order</th>
-            <th>status</th>
-            <th>time</th>
-          </tr>
-        </thead>
-        <tbody id="requests-tbody"></tbody>
-      </table>
+      <div class="table-card">
+        <div class="table-scroll">
+          <table id="requests-table">
+            <thead>
+              <tr>
+                <th>request ID</th>
+                <th>action</th>
+                <th>actor</th>
+                <th>order</th>
+                <th>status</th>
+                <th>time</th>
+              </tr>
+            </thead>
+            <tbody id="requests-tbody"></tbody>
+          </table>
+        </div>
+      </div>
     </section>
   </main>
 
@@ -119,7 +140,7 @@
         tr.appendChild(createTextCell(row.createdAt));
         tr.appendChild(createTextCell(row.actorId));
         tr.appendChild(createTextCell(row.requestId));
-        tr.appendChild(createTextCell(row.action));
+        tr.appendChild(window.StockUI.createActionCell(row.action));
         tr.appendChild(createTextCell(row.orderId));
         tr.appendChild(createTextCell(row.quantity));
         tbody.appendChild(tr);
@@ -143,7 +164,7 @@
       for (const row of rows) {
         const tr = document.createElement('tr');
         tr.appendChild(createTextCell(row.requestId));
-        tr.appendChild(createTextCell(row.action));
+        tr.appendChild(window.StockUI.createActionCell(row.action));
         tr.appendChild(createTextCell(row.actorId));
         tr.appendChild(createTextCell(row.orderId));
         tr.appendChild(createTextCell(row.httpStatus));
