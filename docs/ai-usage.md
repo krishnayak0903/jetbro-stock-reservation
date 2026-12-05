@@ -5,7 +5,7 @@
 - **Google Antigravity**: Wrote the backend, database schema/seed scripts, automated tests, frontend UI, and documentation.
 - **Claude in chat**: Used for planning, prompt writing, and code review.
 
-*(Note: The assignment PDF recommends Claude Code; I did **not** use Claude Code.)*
+*(Note: The assignment PDF recommends Claude Code; I did not use Claude Code.)*
 
 ## How AI Helped
 
@@ -25,6 +25,7 @@ Antigravity's report for the UI stage said the pages were done and all tests pas
 3. **Multi-process concurrency test (`tests/concurrency.test.js`)**: Verified with separate OS child processes (`child_process.fork`) racing on the same SQLite file that only one process wins when stock is limited and no double-allocation occurs.
 4. **Real server restart test (`tests/persistence.test.js`)**: Verified by spawning a real `node src/server.js` process, executing reserve and dispatch requests, stopping the process, starting a fresh server process on the same DB file, and confirming data and idempotent replays persist.
 5. **Manual browser check**: Tested the 3-page UI directly in a real browser. That manual browser check caught a script variable redeclaration bug across `app.js` and the page inline scripts (`sales.html`, `warehouse.html`, `stock.html`) that all earlier automated tests had missed. I had the bug fixed (commit `e595fa8`) and added a Node `vm` context test in `tests/ui.test.js` so that class of bug is caught automatically going forward.
+6. **Hand check of the trace**: I compared every row of `docs/scenario-trace.md` with my own calculation from the PDF rules, and checked on every row that available = on-hand - held - reserved and that total reserved = the sum of the order reservations.
 
 ## Actual Time Spent
 
@@ -49,5 +50,6 @@ Antigravity's report for the UI stage said the pages were done and all tests pas
 | Evidence-supported total | approx. 5 h 15 min |
 | GitHub push and fresh-clone test (Fri, 6:38-7:31 PM, only the end is timestamped) | approx. 50 min, not in the total above |
 
+**How this was measured.** Prompt-sent and report-received times come from the timestamps in my Antigravity chats. Git commit times were used only as a cross-check. My own time (review, testing, preparing the next prompt) is counted only where the chat or a screenshot clock shows I was working. My review times are upper bounds: they cover the whole gap between a report and my next prompt and may include short breaks I did not subtract. Overnight gaps, breaks and stretches with no evidence are not counted. All times are IST. Claude chat messages are not timestamped in my records, so review time is bounded by the report time and the next prompt time.
+
 **Not counted:** Thu 5:39-7:32 PM (about 1 h 53 min, unrecorded); Thu 9:33 PM to Fri 1:15 PM (overnight, includes the Stage 4 review and Stage 5 prompt preparation); Fri 2:14-4:30 PM (about 2 h 16 min, unrecorded); Fri 7:31 PM to Sat 1:03 PM (contains documentation fixes, untimed). Work done on Sat 5 Dec will be added when finished.
-**How this was measured.** Prompt-sent and report-received times come from the timestamps in my Antigravity chats. Git commit times were used only as a cross-check. My own time (review, testing, preparing the next prompt) is counted only where the chat or a screenshot clock shows I was working. Overnight gaps, breaks and stretches with no evidence are not counted. All times are IST. Claude chat messages are not timestamped in my records, so review time is bounded by the report time and the next prompt time.
