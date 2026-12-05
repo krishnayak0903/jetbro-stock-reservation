@@ -12,3 +12,5 @@
 - **Unpaginated log and request endpoints**: `GET /api/audit` and `GET /api/requests` return all rows in memory at once without pagination or filtering.
 - **Unused `CONFLICT` constant**: `ERROR_CODES.CONFLICT` is defined in `src/errors.js`, while actual `409` responses use the more specific codes `INSUFFICIENT_STOCK` and `IDEMPOTENCY_KEY_REUSED`.
 - **Non-standard health error object**: If `SELECT 1 AS ok` in `GET /api/health` returns a bad row without throwing, it returns `{ "status": "error", "error": "Database check failed" }` instead of `{ "error": { "code": ..., "message": ... } }`.
+- **Over-reservation is prevented by code, not by a database constraint**: `CHECK` rules look at one row only. The rule "total reserved must not exceed available" spans two tables, so the `BEGIN IMMEDIATE` transaction in the services enforces it. Someone editing the database directly with SQL could bypass it.
+- **The concurrency test calls the service directly**: `tests/concurrency.test.js` starts separate OS processes that call `reserveStock` on the same SQLite file. It does not go through the Express routes, so the HTTP layer is not tested under a race.

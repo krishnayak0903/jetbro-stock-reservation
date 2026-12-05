@@ -36,7 +36,7 @@ npm run reset -- concurrency
 # Start the server (http://localhost:3000)
 npm start
 
-# Run all 56 automated tests (11 test files)
+# Run all automated tests (expected: 11 test files, 56 tests passed; takes under a minute)
 npm test
 
 # Generate docs/scenario-trace.md from an isolated temporary database
@@ -44,6 +44,8 @@ npm run trace
 ```
 
 Open `http://localhost:3000` in a browser (redirects to `stock.html`).
+
+**Note:** `npm ci` may print a warning that the `better-sqlite3` install script was blocked. The tests still pass with this warning (checked on a fresh clone of this repository). If `better-sqlite3` fails to load on your machine, run `npm rebuild better-sqlite3`.
 
 ## Demo Identities
 
@@ -63,6 +65,9 @@ Identity is demo-only via the `X-User-Id` HTTP header and the UI dropdown (no pa
 4. Switch user to `u-wh-1`, open **Warehouse** (`warehouse.html`): dispatch `20` on `O-101`, then submit the same `requestId` again to show `replayed: true`.
 5. Switch back to `u-sales-1` on **Sales**: cancel `30` on `O-101`, then reserve the remaining `15` on `O-102`.
 6. Return to **Stock Dashboard** (`stock.html`) to inspect final balances (`Available: 15`), **Audit Log**, and **Requests**.
+7. Show the concurrency case: run `npm test -- tests/concurrency.test.js`. It starts two real operating-system processes that race for the same 15 available units (10 each). One succeeds, the other fails with `409 INSUFFICIENT_STOCK`, and the database ends with 10 reserved and 5 available. The test repeats this race 10 times.
+
+Tip: type the request IDs yourself (`R-01`, `R-02`, `D-01`, `C-01`, `R-03`) in the Request ID box. After a successful action the box fills with a new ID, so type `D-01` again to show the duplicate replay.
 
 ## Documentation
 
@@ -75,6 +80,10 @@ Identity is demo-only via the `X-User-Id` HTTP header and the UI dropdown (no pa
 - [AI Usage & Verification Log](docs/ai-usage.md)
 - [Limitations & Scope](docs/limitations.md)
 - [Pinned Dependency Versions](docs/versions.md)
+
+## How This Was Built
+
+Built with Google Antigravity (code) and Claude in chat (planning, prompts and review). I did not use Claude Code. See [docs/ai-usage.md](docs/ai-usage.md) for details and how I verified the output.
 
 ## Project Limits (Out of Scope)
 

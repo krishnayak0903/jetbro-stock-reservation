@@ -48,7 +48,6 @@ flowchart LR
 
   JS -->|"HTTP + JSON"| AUTH
   JS --> H
-  H --> T2
   AUTH --> T1
   AUTH --> ROLE --> VAL
   AUTH --> SS
@@ -113,13 +112,22 @@ sequenceDiagram
 
 ## 3. Design Decisions
 
-- **Total reserved is calculated, not stored**: `stockService.getStockSummary` computes total reserved with `SUM(orders.reserved_qty)` instead of storing a `reserved` column on `stock`. This guarantees stock availability can never drift out of sync with the orders table.
+- **Total reserved is calculated, not stored**: `stockService.getStockSummary` computes total reserved with `SUM(orders.reserved_qty)` instead of storing a `reserved` column on `stock`. This keeps the stock summary derived from the orders table and avoids maintaining a separate reserved total.
+
 - **One transaction per action**: Each reserve, dispatch, or cancel call updates `orders`, updates `stock` (on dispatch), inserts into `audit_log`, and saves the `requests` row inside a single SQLite transaction. Either all changes commit together or none do.
+
 - **`BEGIN IMMEDIATE` write locks**: All write services run `db.transaction(...).immediate()` instead of deferred transactions. Acquiring the write lock before reading prevents two concurrent requests from reading the same `available` count and overselling.
+
 - **`busy_timeout = 5000` and WAL mode**: Configured in `src/db/connection.js`, Write-Ahead Logging allows concurrent readers while `busy_timeout = 5000` makes competing writers wait up to 5 seconds instead of failing immediately with `SQLITE_BUSY`.
-- **`CHECK` constraints as a second safety net**: `src/db/schema.sql` enforces non-negative quantities, `quality_held <= on_hand`, and `reserved_qty + dispatched_qty + cancelled_qty <= ordered_qty` at the database level so even a code bug cannot corrupt invariants.
+
+- **`CHECK` constraints as a second safety net**: `src/db/schema.sql` enforces non-negative quantities, `quality_held <= on_hand`, and `reserved_qty + dispatched_qty + cancelled_qty <= ordered_qty` at the database level, so even a code bug cannot make a single row negative or over-allocated. The cross-table rule (total reserved must not exceed available stock) cannot be written as a CHECK, so the `BEGIN IMMEDIATE` transaction in the code enforces it.
+
 - **Globally unique `request_id` with a SHA-256 `payload_hash`**: `idempotency.js` hashes `{ action, actorId, orderId, quantity, allowPartial }` into `payload_hash`. Retrying the exact same request replays safely; reusing the same `request_id` with any changed field fails with `409 IDEMPOTENCY_KEY_REUSED`.
+
 - **Only accepted actions are stored in `requests`**: Rejected requests (validation errors, role errors, `409 INSUFFICIENT_STOCK`, `422` errors) roll back and do not insert a row into `requests`. A client can fix the problem and retry with the same `requestId`.
+
 - **Replays return original result plus live `current` balances**: When an identical request is retried later, the response includes the exact original result alongside a `current: { stock, order }` block and the `Idempotent-Replayed: true` header so the caller sees both what happened then and the live state now.
+
 - **One JSON error shape**: `AppError` and the central Express error handler in `src/app.js` format errors as `{ "error": { "code": "...", "message": "..." } }` across all routes (with `/api/health` returning a simple status payload).
+
 - **Backend-enforced permissions**: Even though the UI separates Sales and Warehouse pages, `requireAuth` and `requireRole` enforce access on every API request so direct `curl` or API calls from the wrong role return `401` or `403`.
