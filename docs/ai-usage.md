@@ -53,3 +53,64 @@ Antigravity's report for the UI stage said the pages were done and all tests pas
 **How this was measured.** Prompt-sent and report-received times come from the timestamps in my Antigravity chats. Git commit times were used only as a cross-check. My own time (review, testing, preparing the next prompt) is counted only where the chat or a screenshot clock shows I was working. My review times are upper bounds: they cover the whole gap between a report and my next prompt and may include short breaks I did not subtract. Overnight gaps, breaks and stretches with no evidence are not counted. All times are IST. Claude chat messages are not timestamped in my records, so review time is bounded by the report time and the next prompt time.
 
 **Not counted:** Thu 5:39-7:32 PM (about 1 h 53 min, unrecorded); Thu 9:33 PM to Fri 1:15 PM (overnight, includes the Stage 4 review and Stage 5 prompt preparation); Fri 2:14-4:30 PM (about 2 h 16 min, unrecorded); Fri 7:31 PM to Sat 1:03 PM (contains documentation fixes, untimed). Work done on Sat 5 Dec will be added when finished.
+
+
+
+## Railway SQLite Deployment Configuration
+
+The application was deployed to Railway using SQLite with a persistent Railway Volume.
+
+### Verified deployment configuration
+
+- **Platform:** Railway
+- **Project:** Jetbro Stock Reservation System
+- **Environment:** Production
+- **Volume:** `jetbro-stock-reservation-volume`
+- **Mount path:** `/data`
+- **Volume size limit:** 500 MB
+- **Volume region:** US East (Virginia, USA)
+- **Database environment variable:** `DB_PATH=/data/stock.db`
+- **SQLite database file:** `/data/stock.db`
+
+### Commands used
+
+```bash
+railway link
+railway status
+ssh-keygen -t ed25519
+railway ssh -- npm run seed
+```
+
+### How SQLite works on Railway
+
+SQLite is an embedded database that stores application data in a file.
+
+The Node.js application uses the `DB_PATH` environment variable to locate the SQLite database file at `/data/stock.db`.
+
+Railway mounts the persistent volume at `/data`, allowing the application to store its SQLite database file on persistent storage rather than relying on temporary application storage.
+
+This allows database data to survive application restarts and deployments, provided the volume remains attached and the application continues using the configured database path.
+
+### Database initialization
+
+The production database was initialized using the seed script:
+
+`railway ssh -- npm run seed`
+
+The Railway Volume configuration and database path were verified through the Railway dashboard.
+
+## Deployment Record
+
+| Date | Activity | Time (IST) | Evidence / Result |
+| --- | --- | --- | --- |
+| Sat 5 Dec 2026 | Railway production deployment | Build logs: 10:12–10:23 PM; deployment shown Active at 10:17 PM | Production service confirmed Online |
+ 
+**Deployment platform:** Railway
+
+**Live application:** https://jetbro-stock-reservation-production.up.railway.app/stock.html
+
+**Deployment ID:** `4d05b2e4-91af-4a84-bbdf-135249aa3d3e`
+
+**Verification:** Railway showed the production deployment as Active at 10:17 PM IST. The build logs cover 10:12–10:23 PM IST.
+
+**Time accounting:** Deployment timestamps are recorded separately and are not added to the evidence-supported development-time total above, because the exact active time spent on deployment is not independently established.
